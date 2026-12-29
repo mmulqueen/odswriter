@@ -134,11 +134,12 @@ class Sheet(object):
                 text = date_str
 
             elif isinstance(cell_data, datetime.time):
+                fraction = ".%f" if cell_data.microsecond else ""
                 cell.setAttribute("office:value-type", "time")
                 cell.setAttribute("office:time-value",
-                                  cell_data.strftime("PT%HH%MM%SS"))
+                                  cell_data.strftime("PT%HH%MM%S" + fraction + "S"))
                 cell.setAttribute("table:style-name", "cTime")
-                text = cell_data.strftime("%H:%M:%S")
+                text = cell_data.strftime("%H:%M:%S" + fraction)
 
             elif isinstance(cell_data, bool):
                 # Bool condition must be checked before numeric because:
