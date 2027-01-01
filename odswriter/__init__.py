@@ -108,17 +108,17 @@ def _append_cell_text(dom, paragraph, text):
     offset = 0
     for match in re.finditer(r" +|[\t\n]", text):
         start, end = match.span()
+        value = match.group()
+        if (value == " " and start > 0 and end < len(text)
+                and text[start - 1] not in "\t\n"
+                and text[end] not in "\t\n"):
+            continue
         if offset < start:
             paragraph.appendChild(dom.createTextNode(text[offset:start]))
-        value = match.group()
         if value == "\t":
             paragraph.appendChild(dom.createElement("text:tab"))
         elif value == "\n":
             paragraph.appendChild(dom.createElement("text:line-break"))
-        elif (len(value) == 1 and start > 0 and end < len(text)
-              and text[start - 1] not in " \t\n"
-              and text[end] not in " \t\n"):
-            paragraph.appendChild(dom.createTextNode(value))
         else:
             space = dom.createElement("text:s")
             if len(value) > 1:

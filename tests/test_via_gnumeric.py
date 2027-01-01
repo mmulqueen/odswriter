@@ -41,7 +41,7 @@ def launder_through_gnumeric(rows, **writer_kwargs):
         p.wait()
 
         # Read the CSV
-        with open(temp_csv) as temp_csv_file:
+        with open(temp_csv, encoding="utf-8", newline="") as temp_csv_file:
             csvfile = csv.reader(temp_csv_file)
             return list(csvfile)
 
@@ -139,3 +139,17 @@ class TestViaGnumeric(unittest.TestCase):
         lrows = launder_through_gnumeric([["String", "hello world", "123456"]],
                                          compression=zipfile.ZIP_DEFLATED)
         self.assertEqual(lrows, [["String", "hello world", "123456"]])
+
+    def test_whitespace(self):
+        values = [
+            " ", "  ", " x ", " leading", "trailing ",
+            "Hello world", "A  B", "Name\tValue",
+            "first\nsecond", "a\n\nb", "\nleading", "trailing\n",
+            "\t\n", "a \nb", "a\n b", "a \n b", "a \tb", "a\t b", "a \t b",
+            "\t b", "a \t",
+            "  α & <B>\t\n世界   ", "Hello\r\nworld", "x\ry", "a\u00a0b",
+        ]
+        expected = [v.replace("\r\n", "\n").replace("\r", "\n")
+                    for v in values]
+        lrows = launder_through_gnumeric([values])
+        self.assertEqual(lrows, [expected])
