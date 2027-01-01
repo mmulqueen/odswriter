@@ -5,6 +5,7 @@ import tempfile
 import decimal
 import datetime
 import zipfile
+from xml.dom.minidom import parseString
 
 import odswriter as ods
 
@@ -30,6 +31,20 @@ class TestIO(TestCase):
         f = tempfile.TemporaryFile(mode="wb")
         with ods.writer(f) as odsfile:
             odsfile.writerows(self.rows)
+
+    def test_time_preserves_fractional_seconds(self):
+        f = io.BytesIO()
+        with ods.writer(f) as odsfile:
+            odsfile.writerow([datetime.time(12, 30, 15, 125000),
+                              datetime.time(12, 30, 15, 125001),
+                              datetime.time(12, 30, 15)])
+        with zipfile.ZipFile(f) as z:
+            doc = parseString(z.read("content.xml"))
+        cells = doc.getElementsByTagName("table:table-cell")
+        self.assertEqual([c.getAttribute("office:time-value") for c in cells],
+                         ["PT12H30M15.125000S", "PT12H30M15.125001S", "PT12H30M15S"])
+        self.assertEqual([p.firstChild.data for p in doc.getElementsByTagName("text:p")],
+                         ["12:30:15.125000", "12:30:15.125001", "12:30:15"])
 
     def test_structured_and_compressed_correctly(self):
         # ODF spec: mimetype must be the first entry and stored uncompressed.
