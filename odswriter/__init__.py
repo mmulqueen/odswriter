@@ -2,6 +2,7 @@ from __future__ import unicode_literals
 from zipfile import ZipFile, ZIP_STORED, ZIP_DEFLATED
 import decimal
 import datetime
+import re
 from xml.dom.minidom import parseString
 
 from . import ods_components
@@ -101,6 +102,33 @@ class ODSWriter(object):
         return sheet
 
 
+def _append_cell_text(dom, paragraph, text):
+    """Serialize cell text without ODF collapsing meaningful whitespace."""
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    offset = 0
+    for match in re.finditer(r" +|[\t\n]", text):
+        start, end = match.span()
+        value = match.group()
+        if (value == " " and start > 0 and end < len(text)
+                and text[start - 1] not in "\t\n"
+                and text[end] not in "\t\n"):
+            continue
+        if offset < start:
+            paragraph.appendChild(dom.createTextNode(text[offset:start]))
+        if value == "\t":
+            paragraph.appendChild(dom.createElement("text:tab"))
+        elif value == "\n":
+            paragraph.appendChild(dom.createElement("text:line-break"))
+        else:
+            space = dom.createElement("text:s")
+            if len(value) > 1:
+                space.setAttribute("text:c", str(len(value)))
+            paragraph.appendChild(space)
+        offset = end
+    if offset < len(text):
+        paragraph.appendChild(dom.createTextNode(text[offset:]))
+
+
 class Sheet(object):
     def __init__(self, dom, name="Sheet 1", cols=None):
         self.dom = dom
@@ -169,7 +197,7 @@ class Sheet(object):
 
             if text:
                 p = self.dom.createElement("text:p")
-                p.appendChild(self.dom.createTextNode(text))
+                _append_cell_text(self.dom, p, text)
                 cell.appendChild(p)
 
             row.appendChild(cell)
