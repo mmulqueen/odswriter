@@ -11,7 +11,7 @@ Features
  - Automatically converts Python types into OpenDocument equivalents
  - Includes support for datetime, date and time types
  - Includes support for Decimal type
- - Tested on Python 3.9, 3.10, 3.11, 3.12, 3.13
+ - Tested on Python 3.9, 3.10, 3.11, 3.12, 3.13, 3.14, 3.15
  - Support for writing formulae (but not evaluating their results)
 
 License
